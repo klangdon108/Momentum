@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriFit Tracker</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏃</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container">
+      <div class="header-content">
+        <div class="logo-section">
+          <div class="logo-icon">🏃</div>
+          <div>
+            <h1>NutriFit Tracker</h1>
+            <p class="tagline">Track meals, workouts, and your net calories.</p>
+          </div>
+        </div>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle theme">
+          <span id="theme-icon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <!-- Meals -->
+      <section class="panel" aria-labelledby="meal-title">
+        <div class="panel-header">
+          <div class="panel-icon">🍽️</div>
+          <h2 id="meal-title">Meal Logging</h2>
+        </div>
+
+        <form id="meal-form" class="form">
+          <label>
+            Preset meals
+            <select id="meal-preset">
+              <option value="">-- Select preset or type custom --</option>
+            </select>
+          </label>
+
+          <label>
+            Meal name
+            <input id="meal-name" type="text" placeholder="e.g., Chicken bowl" required />
+          </label>
+
+          <label>
+            Calories
+            <input id="meal-calories" type="number" min="0" step="1" placeholder="e.g., 650" required />
+          </label>
+
+          <label>
+            Category
+            <select id="meal-category" required>
+              <option value="" selected disabled>Select a category</option>
+              <option value="breakfast">Breakfast</option>
+              <option value="lunch">Lunch</option>
+              <option value="dinner">Dinner</option>
+              <option value="snack">Snack</option>
+            </select>
+          </label>
+
+          <button id="meal-submit" type="submit" class="btn btn-primary">Add Meal</button>
+          <button id="save-preset" type="button" class="btn btn-ghost">Save as Preset</button>
+          <button id="manage-presets" type="button" class="btn btn-ghost">Manage Presets</button>
+          <button id="copy-yesterday" type="button" class="btn btn-ghost">📋 Copy Yesterday's Meals</button>
+        </form>
+
+        <div class="history">
+          <div class="history-head">
+            <h3>Meal History</h3>
+            <p id="meal-empty" class="muted">No meals yet — add one above.</p>
+          </div>
+          <ul id="meal-list" class="list" aria-live="polite"></ul>
+        </div>
+      </section>
+
+      <!-- Workouts -->
+      <section class="panel" aria-labelledby="workout-title">
+        <div class="panel-header">
+          <div class="panel-icon">💪</div>
+          <h2 id="workout-title">Workout Logging</h2>
+        </div>
+
+        <form id="workout-form" class="form">
+          <label>
+            Preset workouts
+            <select id="workout-preset">
+              <option value="">-- Select preset or type custom --</option>
+            </select>
+          </label>
+
+          <label>
+            Workout type
+            <input id="workout-type" type="text" placeholder="e.g., Run" required />
+          </label>
+
+          <label>
+            Duration (min)
+            <input id="workout-duration" type="number" min="0" step="1" placeholder="e.g., 30" required />
+          </label>
+
+          <label>
+            Calories burned
+            <input id="workout-calories" type="number" min="0" step="1" placeholder="e.g., 300" required />
+          </label>
+
+          <button id="workout-submit" type="submit" class="btn btn-primary">Add Workout</button>
+          <button id="save-workout-preset" type="button" class="btn btn-ghost">Save as Preset</button>
+          <button id="manage-workout-presets" type="button" class="btn btn-ghost">Manage Presets</button>
+          <button id="copy-yesterday-workouts" type="button" class="btn btn-ghost">📋 Copy Yesterday's Workouts</button>
+        </form>
+
+        <div class="history">
+          <div class="history-head">
+            <h3>Recent Workouts (last 5)</h3>
+            <p id="workout-empty" class="muted">No workouts yet — add one above.</p>
+          </div>
+          <ul id="workout-list" class="list" aria-live="polite"></ul>
+        </div>
+      </section>
+
+      <!-- Dashboard -->
+      <section class="panel dashboard-panel" aria-labelledby="dash-title">
+        <div class="panel-header">
+          <div class="panel-icon">📊</div>
+          <h2 id="dash-title">Dashboard</h2>
+        </div>
+
+        <div class="dashboard">
+          <div class="card card-meals">
+            <div class="card-icon">🍴</div>
+            <div class="card-content">
+              <div class="card-label">Total Meal Calories</div>
+              <div id="total-meal-calories" class="card-value">0</div>
+            </div>
+          </div>
+
+          <div class="card card-workouts">
+            <div class="card-icon">🔥</div>
+            <div class="card-content">
+              <div class="card-label">Total Workout Calories</div>
+              <div id="total-workout-calories" class="card-value">0</div>
+            </div>
+          </div>
+
+          <div class="card card-net">
+            <div class="card-icon">⚖️</div>
+            <div class="card-content">
+              <div class="card-label">Net Calories</div>
+              <div id="net-calories" class="card-value">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-actions">
+          <button id="set-goals" class="btn btn-primary" type="button">Set This Week's Goals</button>
+          <button id="clear-all" class="btn btn-danger" type="button">Clear All Data</button>
+        </div>
+
+        <div class="streak-display">
+          <div class="streak-icon">🔥</div>
+          <div class="streak-content">
+            <div class="streak-label">Logging Streak</div>
+            <div id="streak-count" class="streak-value">0 days</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Weekly Goals -->
+    <section class="panel goals-panel" aria-labelledby="goals-section-title">
+      <div class="panel-header">
+        <div class="panel-icon">🎯</div>
+        <h2 id="goals-section-title">Weekly Goals</h2>
+      </div>
+      <div class="goals-grid">
+        <div class="goal-item">
+          <div class="goal-label">Meals This Week</div>
+          <div class="goal-progress">
+            <div class="goal-stats">
+              <span id="weekly-meals" class="goal-value">0</span>
+              <span class="goal-target">/ <span id="goal-meals-target">21</span></span>
+            </div>
+            <div class="goal-bar">
+              <div id="weekly-meals-bar" class="goal-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+        <div class="goal-item">
+          <div class="goal-label">Workouts This Week</div>
+          <div class="goal-progress">
+            <div class="goal-stats">
+              <span id="weekly-workouts" class="goal-value">0</span>
+              <span class="goal-target">/ <span id="goal-workouts-target">7</span></span>
+            </div>
+            <div class="goal-bar">
+              <div id="weekly-workouts-bar" class="goal-bar-fill goal-bar-workout"></div>
+            </div>
+          </div>
+        </div>
+        <div class="goal-item">
+          <div class="goal-label">Net Calories This Week</div>
+          <div id="weekly-net" class="goal-value">0</div>
+        </div>
+        <div class="goal-item water-tracker">
+          <div class="goal-label">Water Today (glasses)</div>
+          <div class="water-controls">
+            <button id="water-minus" class="btn-water" type="button">−</button>
+            <div id="water-count" class="water-value">0</div>
+            <button id="water-plus" class="btn-water" type="button">+</button>
+          </div>
+          <div class="water-glasses" id="water-glasses"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Analytics -->
+    <section class="panel analytics-panel" aria-labelledby="analytics-title">
+      <div class="panel-header">
+        <div class="panel-icon">📈</div>
+        <h2 id="analytics-title">Analytics</h2>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-container">
+          <h3 class="chart-title">7-Day Calorie Trend</h3>
+          <canvas id="trend-chart"></canvas>
+        </div>
+        <div class="chart-container">
+          <h3 class="chart-title">Meal Categories</h3>
+          <canvas id="category-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Calendar -->
+    <section class="panel calendar" aria-labelledby="calendar-title">
+      <div class="calendar-top">
+        <div class="panel-header">
+          <div class="panel-icon">📅</div>
+          <h2 id="calendar-title">Calendar</h2>
+        </div>
+
+        <div class="calendar-nav">
+          <button id="cal-prev" class="btn btn-ghost" type="button" aria-label="Previous month">‹</button>
+          <div id="cal-month" class="calendar-month" aria-live="polite"></div>
+          <button id="cal-next" class="btn btn-ghost" type="button" aria-label="Next month">›</button>
+        </div>
+      </div>
+
+      <div class="calendar-grid" id="calendar-grid" aria-label="Meal and workout calendar"></div>
+
+      <div class="calendar-legend">
+        <span class="legend-item"><span class="dot dot-meal"></span> Meals</span>
+        <span class="legend-item"><span class="dot dot-workout"></span> Workouts</span>
+        <span class="legend-hint muted">Click a day to view/edit. Shift+click to filter meals/workouts.</span>
+      </div>
+    </section>
+
+    <!-- Achievements & Motivation -->
+    <section class="panel motivation-panel" aria-labelledby="motivation-title">
+      <div class="panel-header">
+        <div class="panel-icon">🏆</div>
+        <h2 id="motivation-title">Achievements & Motivation</h2>
+      </div>
+      
+      <div class="motivation-quote">
+        <div class="quote-icon">💡</div>
+        <p id="daily-quote" class="quote-text">"The only bad workout is the one that didn't happen."</p>
+      </div>
+      
+      <div class="badges-grid" id="badges-grid"></div>
+      
+      <div class="share-section">
+        <button id="share-progress" class="btn btn-primary" type="button">📤 Share My Progress</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Meal Modal Popup -->
+  <div id="edit-meal-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="edit-meal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="edit-meal-title">Edit Meal</h3>
+        <button class="icon-btn" id="edit-meal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-meal-form" class="form compact">
+          <label>
+            Meal name
+            <input id="edit-meal-name" type="text" required />
+          </label>
+          <label>
+            Calories
+            <input id="edit-meal-calories" type="number" min="0" step="1" required />
+          </label>
+          <label>
+            Category
+            <select id="edit-meal-category" required>
+              <option value="" disabled>Select a category</option>
+              <option value="breakfast">Breakfast</option>
+              <option value="lunch">Lunch</option>
+              <option value="dinner">Dinner</option>
+              <option value="snack">Snack</option>
+            </select>
+          </label>
+          <button id="edit-meal-submit" type="submit" class="btn btn-primary">Update Meal</button>
+          <button id="edit-meal-cancel" type="button" class="btn btn-ghost">Cancel</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Workout Modal Popup -->
+  <div id="edit-workout-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="edit-workout-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="edit-workout-title">Edit Workout</h3>
+        <button class="icon-btn" id="edit-workout-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-workout-form" class="form compact">
+          <label>
+            Workout type
+            <input id="edit-workout-type" type="text" required />
+          </label>
+          <label>
+            Duration (min)
+            <input id="edit-workout-duration" type="number" min="0" step="1" required />
+          </label>
+          <label>
+            Calories burned
+            <input id="edit-workout-calories" type="number" min="0" step="1" required />
+          </label>
+          <button id="edit-workout-submit" type="submit" class="btn btn-primary">Update Workout</button>
+          <button id="edit-workout-cancel" type="button" class="btn btn-ghost">Cancel</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Day modal -->
+  <div id="day-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="day-modal-title">
+    <div class="modal-backdrop" data-close="true"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="day-modal-title">Entries for <span id="day-modal-date"></span></h3>
+        <button class="icon-btn" id="day-modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-actions">
+          <button id="open-day-meal" class="btn btn-primary" type="button">Add Meal</button>
+          <button id="open-day-workout" class="btn btn-primary" type="button">Add Workout</button>
+        </div>
+
+        <div id="day-meal-form-wrap" class="hidden">
+          <h4 class="subhead">Meal</h4>
+          <form id="day-meal-form" class="form compact">
+            <label>
+              Preset meals
+              <select id="day-meal-preset">
+                <option value="">-- Select preset or type custom --</option>
+              </select>
+            </label>
+            <label>
+              Meal name
+              <input id="day-meal-name" type="text" required />
+            </label>
+            <label>
+              Calories
+              <input id="day-meal-calories" type="number" min="0" step="1" required />
+            </label>
+            <label>
+              Category
+              <select id="day-meal-category" required>
+                <option value="" selected disabled>Select a category</option>
+                <option value="breakfast">Breakfast</option>
+                <option value="lunch">Lunch</option>
+                <option value="dinner">Dinner</option>
+                <option value="snack">Snack</option>
+              </select>
+            </label>
+            <button id="day-meal-submit" type="submit" class="btn btn-primary">Save Meal</button>
+            <button id="day-meal-cancel" type="button" class="btn btn-ghost">Cancel</button>
+          </form>
+        </div>
+
+        <div id="day-workout-form-wrap" class="hidden">
+          <h4 class="subhead">Workout</h4>
+          <form id="day-workout-form" class="form compact">
+            <label>
+              Preset workouts
+              <select id="day-workout-preset">
+                <option value="">-- Select preset or type custom --</option>
+              </select>
+            </label>
+            <label>
+              Workout type
+              <input id="day-workout-type" type="text" required />
+            </label>
+            <label>
+              Duration (min)
+              <input id="day-workout-duration" type="number" min="0" step="1" required />
+            </label>
+            <label>
+              Calories burned
+              <input id="day-workout-calories" type="number" min="0" step="1" required />
+            </label>
+            <button id="day-workout-submit" type="submit" class="btn btn-primary">Save Workout</button>
+            <button id="day-workout-cancel" type="button" class="btn btn-ghost">Cancel</button>
+          </form>
+        </div>
+
+        <div class="day-summary">
+          <h4 class="subhead">That day</h4>
+          <div id="day-summary" class="muted">No entries yet.</div>
+
+          <div class="goal-item water-tracker" style="margin: 1rem 0;">
+            <div class="goal-label">Water (glasses)</div>
+            <div class="water-controls">
+              <button id="day-water-minus" class="btn-water" type="button">−</button>
+              <div id="day-water-count" class="water-value">0</div>
+              <button id="day-water-plus" class="btn-water" type="button">+</button>
+            </div>
+            <div class="water-glasses" id="day-water-glasses"></div>
+          </div>
+
+          <div class="day-lists">
+            <div class="day-list-block">
+              <h5 class="minihead">Meals</h5>
+              <p id="day-meals-empty" class="muted">No meals logged.</p>
+              <ul id="day-meals-list" class="list" aria-live="polite"></ul>
+            </div>
+
+            <div class="day-list-block">
+              <h5 class="minihead">Workouts</h5>
+              <p id="day-workouts-empty" class="muted">No workouts logged.</p>
+              <ul id="day-workouts-list" class="list" aria-live="polite"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmation-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmation-title">
+    <div class="modal-backdrop" data-close="true"></div>
+    <div class="modal-card" style="max-width: 450px;">
+      <div class="modal-head">
+        <h3 id="confirmation-title">Confirm Action</h3>
+      </div>
+      <div class="modal-body">
+        <p id="confirmation-message" style="font-size: 1rem; margin: 0;"></p>
+      </div>
+      <div class="modal-footer" style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem;">
+        <button type="button" id="confirm-no" class="btn btn-ghost">Cancel</button>
+        <button type="button" id="confirm-yes" class="btn btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Goals Modal -->
+  <div id="goals-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="goals-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card" style="max-width: 500px;">
+      <div class="modal-head">
+        <h3 id="goals-title">Set Weekly Goals</h3>
+        <button class="icon-btn" id="goals-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="goals-form" class="form">
+          <label>
+            Meals per week
+            <input id="goal-meals" type="number" min="1" step="1" placeholder="e.g., 21" required />
+          </label>
+          <label>
+            Workouts per week
+            <input id="goal-workouts" type="number" min="1" step="1" placeholder="e.g., 7" required />
+          </label>
+          <button id="goals-submit" type="submit" class="btn btn-primary">Save Goals</button>
+          <button id="goals-cancel" type="button" class="btn btn-ghost">Cancel</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Presets Modal -->
+  <div id="presets-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="presets-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card" style="max-width: 600px;">
+      <div class="modal-head">
+        <h3 id="presets-title">Manage Meal Presets</h3>
+        <button class="icon-btn" id="presets-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" id="presets-empty">No presets saved yet.</p>
+        <ul id="presets-list" class="list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Preset Modal -->
+  <div id="edit-preset-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="edit-preset-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card" style="max-width: 500px;">
+      <div class="modal-head">
+        <h3 id="edit-preset-title">Edit Preset</h3>
+        <button class="icon-btn" id="edit-preset-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-preset-form" class="form">
+          <label>
+            Meal name
+            <input id="edit-preset-name" type="text" required />
+          </label>
+          <label>
+            Calories
+            <input id="edit-preset-calories" type="number" min="0" step="1" required />
+          </label>
+          <label>
+            Category
+            <select id="edit-preset-category" required>
+              <option value="" disabled>Select a category</option>
+              <option value="breakfast">Breakfast</option>
+              <option value="lunch">Lunch</option>
+              <option value="dinner">Dinner</option>
+              <option value="snack">Snack</option>
+            </select>
+          </label>
+          <button id="edit-preset-submit" type="submit" class="btn btn-primary">Update Preset</button>
+          <button id="edit-preset-cancel" type="button" class="btn btn-ghost">Cancel</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Workout Presets Modal -->
+  <div id="workout-presets-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="workout-presets-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card" style="max-width: 600px;">
+      <div class="modal-head">
+        <h3 id="workout-presets-title">Manage Workout Presets</h3>
+        <button class="icon-btn" id="workout-presets-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" id="workout-presets-empty">No presets saved yet.</p>
+        <ul id="workout-presets-list" class="list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Workout Preset Modal -->
+  <div id="edit-workout-preset-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="edit-workout-preset-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card" style="max-width: 500px;">
+      <div class="modal-head">
+        <h3 id="edit-workout-preset-title">Edit Workout Preset</h3>
+        <button class="icon-btn" id="edit-workout-preset-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-workout-preset-form" class="form">
+          <label>
+            Workout type
+            <input id="edit-workout-preset-type" type="text" required />
+          </label>
+          <label>
+            Duration (min)
+            <input id="edit-workout-preset-duration" type="number" min="0" step="1" required />
+          </label>
+          <label>
+            Calories burned
+            <input id="edit-workout-preset-calories" type="number" min="0" step="1" required />
+          </label>
+          <button id="edit-workout-preset-submit" type="submit" class="btn btn-primary">Update Preset</button>
+          <button id="edit-workout-preset-cancel" type="button" class="btn btn-ghost">Cancel</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div id="success-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card" style="max-width: 400px;">
+      <div class="modal-body" style="text-align: center; padding: 2rem;">
+        <div style="font-size: 3rem; margin-bottom: 1rem;">✅</div>
+        <h3 style="margin-bottom: 0.5rem;">Success!</h3>
+        <p id="success-message" class="muted">Preset saved successfully.</p>
+        <button id="success-ok" type="button" class="btn btn-primary" style="margin-top: 1.5rem;">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <div class="container">NutriFit Tracker</div>
+  </footer>
+
+  <script src="app.js"></script>
+
+</body>
+</html>
